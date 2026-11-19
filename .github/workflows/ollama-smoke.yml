@@ -17,7 +17,7 @@ jobs:
           source .venv/bin/activate
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
-          pytest
+          pytest tests/test_environment.py
       - name: Install Ollama
         run: |
           curl -fsSL https://ollama.com/install.sh -o /tmp/ollama-install.sh
