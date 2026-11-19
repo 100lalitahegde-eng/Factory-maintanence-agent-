@@ -1,0 +1,44 @@
+[
+  {
+    "id": "CONV-RUN-04",
+    "asset_id": "CONV-07",
+    "title": "Transfer conveyor alarm reference",
+    "revision": "3",
+    "text": "On transfer conveyor CONV-07, alarm E24 means the downstream photoeye remained blocked beyond the expected transfer window. Record the station, alarm timestamp and last completed transfer ID in the shift log."
+  },
+  {
+    "id": "CONV-WO-119",
+    "asset_id": "CONV-07",
+    "title": "Historical work order 119",
+    "revision": "1",
+    "text": "A previous E24 event on CONV-07 coincided with a queue at the downstream station. The technician compared timestamps with the downstream station log. The cause of the current event requires separate verification."
+  },
+  {
+    "id": "SCAN-RUN-02",
+    "asset_id": "SCAN-03",
+    "title": "Traceability scanner alarm reference",
+    "revision": "2",
+    "text": "For SCAN-03, NOREAD means the serial label could not be decoded. Capture the scan timestamp, lot ID and affected unit count for the traceability team."
+  },
+  {
+    "id": "SCAN-WO-228",
+    "asset_id": "SCAN-03",
+    "title": "Historical work order 228",
+    "revision": "1",
+    "text": "Intermittent NOREAD events on SCAN-03 were previously observed in a single label batch. Compare affected lot identifiers with the label batch in the traceability log."
+  },
+  {
+    "id": "VISION-RUN-06",
+    "asset_id": "VISION-02",
+    "title": "Vision inspection alarm reference",
+    "revision": "4",
+    "text": "For VISION-02, INSPECT_TIMEOUT indicates an inspection result was missing when the inspection window expired. Record the recipe ID, timestamp and inspection job ID for the quality team."
+  },
+  {
+    "id": "VISION-WO-303",
+    "asset_id": "VISION-02",
+    "title": "Historical work order 303",
+    "revision": "1",
+    "text": "A previous INSPECT_TIMEOUT event on VISION-02 occurred after a recipe change. The quality engineer compared the event timestamps and recipe revision against the inspection log."
+  }
+]
