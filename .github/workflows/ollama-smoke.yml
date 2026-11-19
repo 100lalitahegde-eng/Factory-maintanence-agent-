@@ -1,0 +1,38 @@
+name: Ollama smoke test
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run setup test
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          pytest
+      - name: Install Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh -o /tmp/ollama-install.sh
+          sh /tmp/ollama-install.sh
+      - name: Verify CLI and Python replies
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+          OLLAMA_NO_CLOUD: "1"
+        run: |
+          if ! curl -fsS http://127.0.0.1:11434/api/version >/dev/null; then
+            ollama serve > /tmp/ollama.log 2>&1 &
+          fi
+          curl -fsS --retry 15 --retry-delay 2 --retry-connrefused http://127.0.0.1:11434/api/version
+          ollama pull llama3.1:8b
+          reply=$(ollama run llama3.1:8b "Say hello!")
+          test -n "$reply"
+          printf 'CLI reply: %s\n' "$reply"
+          .venv/bin/python src/test_model.py
