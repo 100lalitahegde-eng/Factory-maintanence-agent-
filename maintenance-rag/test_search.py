@@ -3,7 +3,7 @@ import os
 import numpy as np
 import pytest
 
-from rag_pipeline import MaintenanceSearch
+from rag_pipeline import CITY, FACTORY, MaintenanceSearch, build_collection, search
 
 
 class TopicEncoder:
@@ -48,3 +48,47 @@ def test_invalid_requests(index, query, limit):
 def test_paraphrase_with_real_embeddings():
     matches = MaintenanceSearch().search("The coolant jet is weak and supply pressure has fallen.")
     assert any(match["document_id"] == "SYN-003" for match in matches)
+
+
+@pytest.mark.skipif(os.getenv("RUN_EMBEDDING_TEST") != "1", reason="model download opt-in")
+class TestDomainSearch:
+    @pytest.fixture(scope="class", autouse=True)
+    def indexes(self, tmp_path_factory):
+        from sentence_transformers import SentenceTransformer
+
+        from rag_pipeline import MODEL
+
+        directory = tmp_path_factory.mktemp("domain-search")
+        encoder = SentenceTransformer(MODEL)
+        return [
+            build_collection(domain, db_path=directory, encoder=encoder)
+            for domain in (FACTORY, CITY)
+        ]
+
+    @pytest.mark.parametrize(("domain", "query", "source", "top_k"), [
+        (FACTORY, "spindle overheating", "02_spindle_overheating.md", 2),
+        (FACTORY, "torque times tool wear limit type L", "05_power_and_overstrain_failures.md", 1),
+        (FACTORY, "how to lock out energy before repair", "06_lockout_tagout_safety.md", 1),
+        (CITY, "what documents are needed to register an address", "01_citizen_service_faq.md", 1),
+        (CITY, "can I put citizen names into an AI prompt", "03_gdpr_and_eu_ai_act.md", 1),
+    ])
+    def test_expected_source(self, domain, query, source, top_k):
+        results = search(query, collection_name=domain, top_k=top_k)
+        assert len(results) == top_k
+        assert results[0]["metadata"]["source"] == source
+
+    def test_queries_stay_in_selected_domain(self, indexes):
+        factory, city = indexes
+        assert factory.collection.name != city.collection.name
+        for domain, query in ((FACTORY, "citizen registration"), (CITY, "spindle overheating")):
+            results = search(query, collection_name=domain, top_k=100)
+            assert results
+            assert all(
+                hit["metadata"]["document_id"].startswith("SYN-CITY-") == (domain == CITY)
+                for hit in results
+            )
+
+
+def test_unknown_domain():
+    with pytest.raises(ValueError, match="Unknown collection"):
+        search("spindle", collection_name="unknown")
