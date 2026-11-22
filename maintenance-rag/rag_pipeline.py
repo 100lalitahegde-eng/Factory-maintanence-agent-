@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 from hashlib import sha256
+from uuid import uuid4
 
 DOCS = Path(__file__).with_name("docs")
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
@@ -12,6 +13,7 @@ MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 class MaintenanceSearch:
     def __init__(self, docs_dir=DOCS, *, encoder=None, client=None):
+        encoder_key = MODEL if encoder is None else uuid4().hex
         if encoder is None:
             from sentence_transformers import SentenceTransformer
 
@@ -44,7 +46,7 @@ class MaintenanceSearch:
         if not chunks:
             raise ValueError("No maintenance sections to index")
 
-        signature = sha256(json.dumps([MODEL, ids, chunks, metadata]).encode()).hexdigest()
+        signature = sha256(json.dumps([encoder_key, ids, chunks, metadata]).encode()).hexdigest()
         self.collection = client.get_or_create_collection(
             name=f"maintenance_notes_{signature[:32]}",
             configuration={"hnsw": {"space": "cosine"}},
