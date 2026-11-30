@@ -43,7 +43,7 @@ class SearchManualInput(BaseModel):
 
 class CreateWorkOrderInput(MachineIdInput):
     action: str = Field(min_length=5)
-    approved: bool = False
+    model_config = {"extra": "forbid"}
 
     @field_validator("action")
     @classmethod
@@ -56,7 +56,7 @@ class CreateWorkOrderInput(MachineIdInput):
 @contextmanager
 def human_approval(machine_id, action):
     """Trusted host entry point; never expose to a model as a tool."""
-    reviewed = CreateWorkOrderInput(machine_id=machine_id, action=action, approved=True)
+    reviewed = CreateWorkOrderInput(machine_id=machine_id, action=action)
     permit = Lock()
     token = _review.set((reviewed.machine_id, reviewed.action, permit))
     try:
@@ -102,10 +102,10 @@ def search_manual(query: str) -> dict:
 
 
 @tool("create_work_order", args_schema=CreateWorkOrderInput)
-def create_work_order(machine_id: str, action: str, approved: bool = False) -> dict:
+def create_work_order(machine_id: str, action: str) -> dict:
     """Record a reviewed simulated work-order draft; never execute machinery actions."""
     grant = _review.get()
-    if not approved or grant is None or grant[:2] != (machine_id, action) or not grant[2].acquire(blocking=False):
+    if grant is None or grant[:2] != (machine_id, action) or not grant[2].acquire(blocking=False):
         raise PermissionError("Work order creation blocked: trusted human review required")
     with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.execute("PRAGMA foreign_keys=ON")
