@@ -30,6 +30,7 @@ class MaintenanceSearch:
             client = chromadb.EphemeralClient()
 
         self.encoder = encoder
+        self.client = client
         chunks = []
         metadata = []
         ids = []
