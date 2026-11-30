@@ -33,3 +33,6 @@ jobs:
         env:
           RUN_RAG_LIVE: "1"
         run: python -m pytest -v test_rag_chain.py test_tools.py test_triage_graph.py
+      - name: Test maintenance agent routing
+        working-directory: maintenance-rag
+        run: python -m pytest test_agent.py -v
