@@ -31,8 +31,12 @@ READING = dict(product_type="L", air_temp_k=299.0, process_temp_k=309.5,
 
 
 def test_prediction():
-    with patch("tools.ml_predict_failure", return_value={"probability":0.91,"likely_failure_type":"OSF"}):
+    with patch("factory_maintenance.prediction.predict_failure", return_value={"probability":0.91,"likely_failure_type":"OSF"}) as infer:
         assert tools.predict_failure.invoke(READING)["likely_failure_type"] == "OSF"
+        infer.assert_called_once_with({
+            "air_temperature_k": 299.0, "process_temperature_k": 309.5,
+            "rotational_speed_rpm": 1410, "torque_nm": 56.2, "tool_wear_min": 215,
+        }, model_path=tools.MODEL_PATH)
     with pytest.raises(ValidationError):
         tools.predict_failure.invoke({**READING, "product_type":"Z", "rpm":-50})
 
@@ -53,16 +57,18 @@ def test_manual():
 
 def test_work_order(database):
     order = dict(machine_id="CNC-03", action="Request review of recorded synthetic evidence")
-    for approved in (False, True):
-        with pytest.raises(PermissionError, match="blocked"):
-            tools.create_work_order.invoke({**order, "approved":approved})
+    assert "approved" not in tools.create_work_order.args
+    with pytest.raises(ValidationError):
+        tools.create_work_order.invoke({**order, "approved": True})
+    with pytest.raises(PermissionError, match="blocked"):
+        tools.create_work_order.invoke(order)
     with tools.human_approval(**order):
         with pytest.raises(PermissionError):
-            tools.create_work_order.invoke({**order, "action":"Different action", "approved":True})
-        result = tools.create_work_order.invoke({**order, "approved":True})
+            tools.create_work_order.invoke({**order, "action":"Different action"})
+        result = tools.create_work_order.invoke({**order})
         assert result["machine_id"] == "CNC-03"
         with pytest.raises(PermissionError):
-            tools.create_work_order.invoke({**order, "approved":True})
+            tools.create_work_order.invoke({**order})
     with sqlite3.connect(database) as conn:
         assert conn.execute("SELECT COUNT(*) FROM work_orders").fetchone()[0] == 1
 
@@ -73,7 +79,7 @@ def test_work_order(database):
     ids=["malformed-machine-id", "short-action", "short-after-trimming"],
 )
 def test_work_order_rejects_invalid_input(database, field, value):
-    request = {"machine_id": "CNC-03", "action": "Review sensor reading", "approved": True}
+    request = {"machine_id": "CNC-03", "action": "Review sensor reading"}
     request[field] = value
 
     with pytest.raises(ValidationError) as error:

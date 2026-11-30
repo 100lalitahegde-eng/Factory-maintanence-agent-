@@ -1,3 +1,4 @@
+import json
 import os
 from unittest.mock import patch
 
@@ -15,21 +16,25 @@ SAMPLE_QUESTIONS = [
 ]
 
 
-@pytest.mark.parametrize("score,reply,accepted", [
-    (0.2, "Synthetic evidence [sample.md].", True),
-    (0.2, "Uncited answer.", False),
-    (0.2, "Wrong citation [other.md].", False),
-    (0.2, "I don't know.", False),
-    (0.9, "Synthetic evidence [sample.md].", False),
+@pytest.mark.parametrize("score,reply,expected", [
+    (0.2, {"answer": "A transfer stalled.", "ids": [1]}, "A transfer stalled. [sample.md]"),
+    (0.2, {"answer": "A transfer stalled.", "ids": []}, "I don't know."),
+    (0.2, {"answer": "A transfer stalled.", "ids": [1, 8]}, "I don't know."),
+    (0.2, {"answer": "Claim [other.md]", "ids": [1]}, "I don't know."),
+    (0.2, {"answer": "I don't know.", "ids": [1]}, "I don't know."),
+    (0.2, "invalid JSON", "I don't know."),
+    (0.9, {"answer": "A transfer stalled.", "ids": [1]}, "I don't know."),
 ])
-def test_guardrails(score, reply, accepted):
+def test_guardrails(score, reply, expected):
     with patch("rag_chain.get_vectorstore") as store:
         store.return_value.similarity_search_with_score.return_value = [
-            (Document(page_content="Synthetic evidence", metadata={"source":"sample.md"}), score)
+            (Document(page_content="Conveyor\nSymptoms\nTransfer did not complete.",
+                      metadata={"source": "sample.md"}), score)
         ]
-        result = ask_rag("Question?", llm=FakeListChatModel(responses=[reply]))
-    assert bool(result["sources"]) == accepted
-    assert (result["answer"] != "I don't know.") == accepted
+        raw = reply if isinstance(reply, str) else json.dumps(reply)
+        result = ask_rag("What happened?", llm=FakeListChatModel(responses=[raw]))
+    assert result["answer"] == expected
+    assert result["sources"] == ([] if expected == "I don't know." else ["sample.md"])
 
 
 @pytest.mark.skipif(os.getenv("RUN_RAG_LIVE") != "1", reason="Requires runner Ollama")

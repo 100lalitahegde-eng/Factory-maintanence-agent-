@@ -26,7 +26,7 @@ def environment(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("passed,count,target", [(True, 0, "human_approval"), (False, 1, "retrieve"),
-                                                (False, 2, "retrieve"), (False, 3, "human_approval")])
+                                                (False, 2, "retrieve"), (False, 3, "insufficient_evidence")])
 def test_route(passed, count, target):
     assert route_after_self_check({"self_check_passed": passed, "retry_count": count}) == target
 
@@ -43,16 +43,31 @@ def test_review_and_retry(environment, responses, decision, status, writes, atte
     app = build_maintenance_graph(llm=FakeListChatModel(responses=responses))
     config = {"configurable": {"thread_id": "incident"}}
     paused = app.invoke({"request": "Check cnc-03 for high torque"}, config)
-    assert app.get_state(config).next == ("human_approval",)
+    exhausted = status == "INSUFFICIENT_EVIDENCE"
+    assert app.get_state(config).next == (() if exhausted else ("human_approval",))
+    assert bool(paused.get("__interrupt__")) == (not exhausted)
     assert paused["work_order"] is None
     queries = [call.args[0] for call in retrieve.call_args_list]
     assert "OSF" in queries[0]
     assert len(set(queries)) == len(queries) == attempts
     with sqlite3.connect(path) as db:
         assert db.execute("SELECT COUNT(*) FROM work_orders").fetchone()[0] == 0
-        result = app.invoke(Command(resume={"approved": decision}), config)
+        result = paused if exhausted else app.invoke(Command(resume={"approved": decision}), config)
         assert result["final_status"] == status
         rows = db.execute("SELECT machine_id, action FROM work_orders").fetchall()
         assert len(rows) == writes
         if writes:
             assert rows == [("CNC-03", "Review the torque record.")]
+
+
+@pytest.mark.parametrize("request_text", ["High torque", "Check CNC-3", "CNC-02 or CNC-03"])
+def test_invalid_machine_ends_before_assessment(request_text, monkeypatch):
+    assess = Mock(side_effect=AssertionError("unexpected sensor lookup"))
+    monkeypatch.setattr("agent.assess", assess)
+    app = build_maintenance_graph(llm=FakeListChatModel(responses=["unused"]))
+    config = {"configurable": {"thread_id": "invalid"}}
+    result = app.invoke({"request": request_text}, config)
+    assert result["final_status"] == "INVALID_MACHINE_ID"
+    assert result["work_order"] is None
+    assert not app.get_state(config).next
+    assess.assert_not_called()
