@@ -26,3 +26,14 @@ python rag_pipeline.py --collection city_docs "what documents are needed to regi
 
 The factory procedures and municipal policies are synthetic examples for
 retrieval testing.
+
+## Generation and tools
+
+The RAG chain reuses the existing normalized embeddings and cosine-distance
+collections. It rejects weak matches and answers without valid source citations.
+The RAG chain and tools workflow trains the predictor, starts Ollama on a temporary
+GitHub runner, pulls llama3.2 and runs live generation and SQLite tests.
+No local Ollama installation is required for these checks.
+
+The work-order tool only records simulated drafts after trusted host review;
+a model-supplied approval flag alone does not authorize a write.

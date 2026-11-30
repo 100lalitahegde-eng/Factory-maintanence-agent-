@@ -1,0 +1,35 @@
+name: RAG chain and tools
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_MODEL: llama3.2
+      PYTHONPATH: ${{ github.workspace }}/src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -r requirements-ml.txt -r maintenance-rag/requirements-chain.txt
+      - run: python -m factory_maintenance.train --metrics /tmp/failure-metrics.json
+      - name: Start Ollama on the runner
+        run: |
+          curl -fsSL https://ollama.com/install.sh -o /tmp/ollama-install.sh
+          sh /tmp/ollama-install.sh
+          if ! curl -fsS http://127.0.0.1:11434/api/version; then
+            ollama serve > /tmp/ollama.log 2>&1 &
+          fi
+          curl -fsS --retry 15 --retry-delay 2 --retry-connrefused http://127.0.0.1:11434/api/version
+          ollama pull llama3.2
+      - name: Test live RAG and simulated tools
+        working-directory: maintenance-rag
+        env:
+          RUN_RAG_LIVE: "1"
+        run: python -m pytest -v test_rag_chain.py test_tools.py
