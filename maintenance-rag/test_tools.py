@@ -65,3 +65,20 @@ def test_work_order(database):
             tools.create_work_order.invoke({**order, "approved":True})
     with sqlite3.connect(database) as conn:
         assert conn.execute("SELECT COUNT(*) FROM work_orders").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("machine_id", "CNC-3"), ("action", "Read"), ("action", "  Read  ")],
+    ids=["malformed-machine-id", "short-action", "short-after-trimming"],
+)
+def test_work_order_rejects_invalid_input(database, field, value):
+    request = {"machine_id": "CNC-03", "action": "Review sensor reading", "approved": True}
+    request[field] = value
+
+    with pytest.raises(ValidationError) as error:
+        tools.create_work_order.invoke(request)
+
+    assert [issue["loc"] for issue in error.value.errors()] == [(field,)]
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT COUNT(*) FROM work_orders").fetchone()[0] == 0
