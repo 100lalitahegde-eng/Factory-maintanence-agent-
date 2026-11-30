@@ -32,4 +32,4 @@ jobs:
         working-directory: maintenance-rag
         env:
           RUN_RAG_LIVE: "1"
-        run: python -m pytest -v test_rag_chain.py test_tools.py
+        run: python -m pytest -v test_rag_chain.py test_tools.py test_triage_graph.py
