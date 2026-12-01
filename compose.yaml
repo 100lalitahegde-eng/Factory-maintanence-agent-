@@ -1,0 +1,30 @@
+services:
+  ollama:
+    image: ollama/ollama
+    volumes: [models:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+  pull-model:
+    image: ollama/ollama
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    command: ["pull", "llama3.2"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+  api:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      pull-model:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+volumes:
+  models:

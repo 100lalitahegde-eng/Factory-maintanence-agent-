@@ -1,0 +1,17 @@
+domain,question,source
+factory_docs,What surface defects suggest excessive cutting tool wear?,01_tool_wear.md
+factory_docs,Which alarm accompanies thermal drift at the spindle?,02_spindle_overheating.md
+factory_docs,Which coolant filter measurement suggests blockage?,03_coolant_pressure_drop.md
+factory_docs,What pair of conditions indicates HDF?,04_heat_dissipation_failure.md
+factory_docs,What is the tool wear times torque limit for Product Type L before Overstrain Failure?,05_power_and_overstrain_failures.md
+factory_docs,What does the lockout guide say about stored pneumatic energy?,06_lockout_tagout_safety.md
+factory_docs,What temperature sensor readings suggest a failed probe?,07_sensor_calibration_and_faults.md
+factory_docs,Which details belong in the next shift handoff?,08_alarm_codes_and_handoff.md
+factory_docs,What vibration baseline is listed for spindle bearing inspection?,09_spindle_bearing_inspection.md
+factory_docs,How often is ballscrew backlash measured in the maintenance schedule?,10_preventive_maintenance_schedule.md
+factory_docs,What lubricant is specified for the linear guides?,11_lubrication_guide.md
+city_docs,Which landlord form supports address registration?,01_citizen_service_faq.md
+city_docs,How should staff report suspected phishing mail?,02_it_helpdesk_and_security.md
+city_docs,Which offices receive a building permit for specialist review?,06_service_process_building_permit.md
+city_docs,Which metadata standard is used before publishing an open dataset?,07_open_data_catalogue.md
+city_docs,Who signs off before expired municipal records can be deleted?,11_records_and_archiving_rules.md
