@@ -2,7 +2,7 @@
 
 Use Python 3.11 or newer and Git. VS Code users can open the repository folder, install the recommended Python extension and select the interpreter in `.venv`.
 
-The cloud smoke workflow starts Ollama as a loopback service in the runner, pulls `llama3.1:8b` and checks both the terminal CLI and the Python client. It also runs pytest. The runner and its model cache are temporary.
+When started from the Actions tab, the cloud smoke workflow starts Ollama as a loopback service in the runner, pulls `llama3.1:8b` and checks both the terminal CLI and the Python client. It also runs pytest. The runner and its model cache are temporary.
 
 ## Local verification
 

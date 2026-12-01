@@ -1,9 +1,9 @@
 # Factory Maintenance Agent
 
-The service retrieves runbooks and past work orders for a reported equipment fault, then drafts a shift handoff with citations for a reviewer to check and approve. It uses simulated factory data.
+The service retrieves synthetic maintenance runbooks for a reported equipment fault, then drafts a shift handoff with citations for a reviewer to check and approve. It uses simulated factory data.
 
 The Python package defines the runtime and development dependencies.  
-CI runs pytest and verifies that `llama3.1:8b` responds through both the Ollama CLI and Python.
+GitHub Actions workflows are started manually from the Actions tab. They run tests and lint, and the Ollama smoke workflow checks that `llama3.1:8b` responds through both the CLI and Python.
 
 ## Agent API
 
