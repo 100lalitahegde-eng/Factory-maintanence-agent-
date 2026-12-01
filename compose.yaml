@@ -26,5 +26,13 @@ services:
       interval: 5s
       timeout: 5s
       retries: 36
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports: ["127.0.0.1:3000:80"]
+    depends_on:
+      api:
+        condition: service_healthy
 volumes:
   models:

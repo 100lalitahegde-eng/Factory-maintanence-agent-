@@ -5,15 +5,24 @@ permissions:
 jobs:
   compose:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - name: Reserve runner space for model and container images
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-      - run: docker compose up -d --build --wait --wait-timeout 900 api
+      - run: docker compose up -d --build --wait --wait-timeout 900 frontend
       - run: curl -fsS http://localhost:8000/health
       - run: docker compose exec -T api ruff check --select E4,E7,E9,F service.py evaluate.py test_service.py
       - run: docker compose exec -T api python -m pytest -q test_service.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exercise technician review in Chromium
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run browser -- --workers=1
       - name: Measure retrieval and citation rates
         run: docker compose exec -T api python evaluate.py | tee evaluation.txt
         shell: bash

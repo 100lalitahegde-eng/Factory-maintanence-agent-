@@ -1,10 +1,13 @@
 """Single-worker API for reviewing simulated maintenance incidents."""
 from contextlib import asynccontextmanager
+from pathlib import Path
+import re
 from threading import Lock
 from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, StrictBool, StringConstraints
 
 
@@ -31,7 +34,25 @@ def create_app(graph=None):
         yield
 
     app = FastAPI(lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[f"http://{host}:{port}" for host in ("localhost", "127.0.0.1")
+                       for port in (5173, 3000)],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
     review_lock = Lock()
+
+    @app.get("/manuals/{filename}")
+    def manual(filename: str):
+        if re.fullmatch(r"[A-Za-z0-9_-]+\.md", filename):
+            root = Path(__file__).resolve().parent
+            for folder in ("docs", "docs_factory", "docs_city"):
+                path = root / folder / filename
+                if path.is_file() and not path.is_symlink():
+                    return {"filename": filename, "content": path.read_text(encoding="utf-8")}
+        raise HTTPException(404, "Manual not found")
+
 
     @app.get("/health")
     def health():
