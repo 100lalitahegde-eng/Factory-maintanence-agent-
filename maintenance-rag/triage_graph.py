@@ -46,7 +46,7 @@ def record(state):
     machine = state["reading"]["machine_id"]
     action = state["action"]
     with human_approval(machine, action):
-        order = create_work_order.invoke({"machine_id": machine, "action": action, "approved": True})
+        order = create_work_order.invoke({"machine_id": machine, "action": action})
     return {"order": order, "status": "recorded"}
 
 
