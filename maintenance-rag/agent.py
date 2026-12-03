@@ -68,7 +68,7 @@ def make_draft_plan_node(llm=None):
         ("human", "Request: {request}\nTelemetry: {sensor_reading}\nPrediction: {prediction}\n"
          "Synthetic excerpts: {retrieved_context}\nAllowed filenames: {retrieved_sources}"),
     ])
-    chain = prompt | (llm if llm is not None else ChatOllama(model="llama3.2", temperature=0)) | StrOutputParser()
+    chain = prompt | (llm if llm is not None else ChatOllama(model="llama3.2", temperature=0, seed=42)) | StrOutputParser()
 
     def draft(state):
         plan = chain.invoke(state).strip() if state["retrieved_sources"] else ""
