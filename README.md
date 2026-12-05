@@ -76,4 +76,3 @@ On 1 December 2026, the Compose evaluation with llama3.2 retrieved the expected 
 
 - Persist incident checkpoints so a restart does not drop a pending review.
 - Measure whether cited answers are actually correct, not only whether the expected filename is retrieved and cited.
-- After you are happy with this write-up, decide whether to make the repository public and how to describe it on a CV or LinkedIn.
